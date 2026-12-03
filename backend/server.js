@@ -21,7 +21,7 @@ const app = express();
 
 // Render runs the app behind a proxy. Needed to see the real client IP
 // (used by the rate limiters below).
-app.set("trust proxy", 1);
+app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS) || 1);
 
 app.use(helmet());
 
