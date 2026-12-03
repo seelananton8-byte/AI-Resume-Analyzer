@@ -6,7 +6,7 @@ const REFRESH_COOKIE = "refreshToken";
 const clearCookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
-  sameSite: "lax",
+  sameSite: process.env.COOKIE_SAMESITE || "lax",
   path: "/api/auth",
 };
 

@@ -2,6 +2,8 @@ require("dotenv").config({ quiet: true });
 
 const express = require("express");
 const cors = require("cors");
+const helmet = require("helmet");
+const rateLimit = require("express-rate-limit");
 const cookieParser = require("cookie-parser");
 const connectDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
@@ -17,12 +19,19 @@ for (const key of ["JWT_ACCESS_SECRET", "JWT_REFRESH_SECRET"]) {
 
 const app = express();
 
-app.use(
-  cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
-    credentials: true,
-  })
-);
+// Render runs the app behind a proxy. Needed to see the real client IP
+// (used by the rate limiters below).
+app.set("trust proxy", 1);
+
+app.use(helmet());
+
+// CLIENT_URL can hold several origins separated by commas
+const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173")
+  .split(",")
+  .map((origin) => origin.trim().replace(/\/$/, ""))
+  .filter(Boolean);
+
+app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use(express.json());
 app.use(cookieParser());
 
@@ -30,9 +39,29 @@ app.get("/", (req, res) => {
   res.json({ message: "AI Resume Analyzer Backend is running!" });
 });
 
+// Defined before the limiters so health checks are never blocked
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok" });
 });
+
+const apiLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 300,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { message: "Too many requests. Please slow down." },
+});
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 100,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { message: "Too many attempts. Please try again in 15 minutes." },
+});
+
+app.use("/api", apiLimiter);
+app.use(["/api/auth/login", "/api/auth/register"], authLimiter);
 
 app.use("/api/auth", authRoutes);
 app.use("/api/resumes", resumeRoutes);
@@ -80,6 +109,6 @@ const PORT = process.env.PORT || 5000;
 
 connectDB().then(() => {
   app.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT}`);
+    console.log(`Server running on port ${PORT}`);
   });
 });
