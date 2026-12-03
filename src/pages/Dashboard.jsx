@@ -184,7 +184,7 @@ function Dashboard() {
               <div className="dashboard-score">
                 <div
                   className="dashboard-score-circle"
-                  style={{ "--score": latest.overallScore }}
+                  style={{ "--score": `${latest.overallScore}%` }}
                 >
                   <div>
                     <strong>{latest.overallScore}</strong>
@@ -203,13 +203,13 @@ function Dashboard() {
 
               <div className="score-breakdown">
                 {breakdown.map((item) => (
-                  <div className="breakdown-item" key={item.label}>
+                  <div className="dash-breakdown-item" key={item.label}>
                     <div>
                       <span>{item.label}</span>
                       <strong>{item.value}%</strong>
                     </div>
 
-                    <div className="breakdown-bar">
+                    <div className="dash-breakdown-bar">
                       <span style={{ width: `${item.value}%` }} />
                     </div>
                   </div>

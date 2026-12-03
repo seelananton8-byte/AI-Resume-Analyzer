@@ -385,3 +385,89 @@
 .history-empty p {
   margin-bottom: 16px;
 }
+
+@media (max-width: 600px) {
+  .history-table {
+    min-width: 0;
+  }
+
+  .history-table,
+  .history-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .history-table thead {
+    display: none;
+  }
+
+  .history-table tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .history-table td {
+    display: block;
+    padding: 0;
+    border: none;
+  }
+
+  .history-table td:nth-child(1),
+  .history-table td:nth-child(5) {
+    grid-column: 1 / -1;
+  }
+
+  .history-table td:nth-child(3),
+  .history-table td:nth-child(4) {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .history-table td:nth-child(3)::before {
+    content: "Score:";
+    color: var(--muted);
+  }
+
+  .history-table td:nth-child(4)::before {
+    content: "ATS:";
+    color: var(--muted);
+  }
+
+  .history-table td:nth-child(5) {
+    display: flex;
+    gap: 8px;
+  }
+
+  .history-table td:nth-child(5) > * {
+    flex: 1;
+    margin-left: 0;
+    text-align: center;
+  }
+}
+
+@media (max-width: 600px) {
+  .history-table tr {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .history-table td {
+    min-width: 0;
+  }
+
+  .history-file {
+    min-width: 0;
+  }
+
+  .history-file-icon {
+    flex-shrink: 0;
+  }
+
+  .history-file span:last-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
