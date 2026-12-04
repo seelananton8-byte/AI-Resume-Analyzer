@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import {
   FileText,
   Upload,
@@ -14,6 +14,7 @@ import { useAuth } from "../hooks/useAuth";
 import { listAnalyses } from "../services/analysisService";
 import { getErrorMessage } from "../services/api";
 import { formatDate, scoreLabel, truncate } from "../utils/format";
+import { socket } from "../services/socket";
 import "../styles/dashboard.css";
 
 function countThisMonth(analyses) {
@@ -35,17 +36,13 @@ function Dashboard() {
   const [analyses, setAnalyses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [thisMonth, setThisMonth] = useState(0);
 
   useEffect(() => {
     let active = true;
 
     listAnalyses()
       .then((data) => {
-        if (active) {
-          setAnalyses(data);
-          setThisMonth(countThisMonth(data));
-        }
+        if (active) setAnalyses(data);
       })
       .catch((err) => {
         if (active) setError(getErrorMessage(err));
@@ -58,6 +55,26 @@ function Dashboard() {
       active = false;
     };
   }, []);
+
+    // Live updates from this user's other tabs and devices
+  useEffect(() => {
+    const onCreated = (analysis) =>
+      setAnalyses((prev) =>
+        prev.some((a) => a.id === analysis.id) ? prev : [analysis, ...prev]
+      );
+    const onDeleted = ({ id }) =>
+      setAnalyses((prev) => prev.filter((a) => a.id !== id));
+
+    socket.on("analysis:created", onCreated);
+    socket.on("analysis:deleted", onDeleted);
+
+    return () => {
+      socket.off("analysis:created", onCreated);
+      socket.off("analysis:deleted", onDeleted);
+    };
+  }, []);
+
+  const thisMonth = useMemo(() => countThisMonth(analyses), [analyses]);
 
   // The API returns the newest analysis first
   const total = analyses.length;

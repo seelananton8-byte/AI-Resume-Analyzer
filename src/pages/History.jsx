@@ -5,6 +5,7 @@ import { listAnalyses, deleteAnalysis } from "../services/analysisService";
 import { getErrorMessage } from "../services/api";
 import { useToast } from "../hooks/useToast";
 import { formatDate } from "../utils/format";
+import { socket } from "../services/socket";
 import "../styles/history.css";
 
 function History() {
@@ -31,6 +32,24 @@ function History() {
 
     return () => {
       active = false;
+    };
+  }, []);
+
+    // Live updates from this user's other tabs and devices
+  useEffect(() => {
+    const onCreated = (analysis) =>
+      setAnalyses((prev) =>
+        prev.some((a) => a.id === analysis.id) ? prev : [analysis, ...prev]
+      );
+    const onDeleted = ({ id }) =>
+      setAnalyses((prev) => prev.filter((a) => a.id !== id));
+
+    socket.on("analysis:created", onCreated);
+    socket.on("analysis:deleted", onDeleted);
+
+    return () => {
+      socket.off("analysis:created", onCreated);
+      socket.off("analysis:deleted", onDeleted);
     };
   }, []);
 

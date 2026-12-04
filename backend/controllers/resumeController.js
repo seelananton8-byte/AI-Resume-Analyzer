@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const Resume = require("../models/Resume");
 const Analysis = require("../models/Analysis");
 const { detectFileType, extractText } = require("../utils/extractText");
+const { createProgress } = require("../utils/progress");
 
 const MAX_TEXT_CHARS = 20000; // keeps AI cost and prompt size under control
 const MIN_TEXT_CHARS = 100;
@@ -31,6 +32,8 @@ async function uploadResume(req, res) {
   }
 
   const { buffer, originalname, size } = req.file;
+  const progress = createProgress(req);
+  progress("extracting", "Reading text from your resume", 20);
 
   const fileType = detectFileType(buffer);
   if (!fileType) {
@@ -58,6 +61,8 @@ async function uploadResume(req, res) {
   }
 
   const trimmed = text.slice(0, MAX_TEXT_CHARS);
+  const wordCount = trimmed.split(/\s+/).filter(Boolean).length;
+  progress("extracted", `Found ${wordCount} words in your resume`, 40);
 
   const resume = await Resume.create({
     user: req.user._id,
@@ -65,7 +70,7 @@ async function uploadResume(req, res) {
     fileSize: size,
     fileType,
     text: trimmed,
-    wordCount: trimmed.split(/\s+/).filter(Boolean).length,
+    wordCount,
   });
 
   res.status(201).json({ resume: toDto(resume) });

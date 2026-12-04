@@ -9,6 +9,8 @@ const connectDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
 const resumeRoutes = require("./routes/resumeRoutes");
 const analysisRoutes = require("./routes/analysisRoutes");
+const http = require("http");
+const { initSocket } = require("./socket");
 
 for (const key of ["JWT_ACCESS_SECRET", "JWT_REFRESH_SECRET"]) {
   if (!process.env[key]) {
@@ -107,8 +109,11 @@ app.use((err, req, res, _next) => {
 
 const PORT = process.env.PORT || 5000;
 
+const server = http.createServer(app);
+initSocket(server, allowedOrigins);
+
 connectDB().then(() => {
-  app.listen(PORT, () => {
+  server.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
   });
 });

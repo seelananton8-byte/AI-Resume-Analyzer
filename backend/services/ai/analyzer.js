@@ -103,7 +103,7 @@ function handleFailure(name, error) {
   console.warn(`[AI] ${name} failed (${hint}): ${error.message.slice(0, 200)}`);
 }
 
-async function analyzeResumeText(resumeText) {
+async function analyzeResumeText(resumeText, onProgress) {
   const names = activeProviders();
 
   if (names.length === 0) {
@@ -115,9 +115,16 @@ async function analyzeResumeText(resumeText) {
   }
 
   const prompt = buildPrompt(resumeText);
+  let attempts = 0;
 
   for (const name of names) {
     if ((cooldownUntil[name] || 0) > Date.now()) continue;
+
+     onProgress?.({
+      stage: attempts === 0 ? "analyzing" : "fallback",
+      provider: name,
+    });
+    attempts++;
 
     try {
       const reply = await PROVIDERS[name].call(prompt);

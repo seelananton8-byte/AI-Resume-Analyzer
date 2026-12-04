@@ -5,6 +5,7 @@ import api, {
   setAuthFailureHandler,
 } from "../services/api";
 import { AuthContext } from "./auth-context";
+import { connectSocket, disconnectSocket } from "../services/socket";
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -31,6 +32,13 @@ export function AuthProvider({ children }) {
       active = false;
     };
   }, []);
+
+  const userId = user?.id;
+
+  useEffect(() => {
+    if (userId) connectSocket();
+    else disconnectSocket();
+  }, [userId]);
 
   const login = useCallback(async (email, password) => {
     const { data } = await api.post("/auth/login", { email, password });

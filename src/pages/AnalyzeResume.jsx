@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FileText, X, Sparkles, Lock } from "lucide-react";
+import { FileText, X, Sparkles, Lock, Check } from "lucide-react";
 import { useToast } from "../hooks/useToast";
 import { uploadResume } from "../services/resumeService";
 import { analyzeResume } from "../services/analysisService";
 import { getErrorMessage } from "../services/api";
+import { socket } from "../services/socket";
 import "../styles/analyze-resume.css";
 
 function AnalyzeResume() {
@@ -12,6 +13,7 @@ function AnalyzeResume() {
   const navigate = useNavigate();
   const toast = useToast();
   const uploadedRef = useRef(null);
+  const [progress, setProgress] = useState({ percent: 0, steps: [] });
 
   const [file, setFile] = useState(null);
   const [error, setError] = useState("");
@@ -82,21 +84,39 @@ function AnalyzeResume() {
     }
 
     setError("");
+    setProgress({ percent: 5, steps: ["Uploading your resume"] });
     setIsAnalyzing(true);
+
+    // The server tags its progress events with this id
+    const jobId = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+
+    const onProgress = (event) => {
+      if (event.jobId !== jobId) return;
+
+      setProgress((prev) => ({
+        percent: Math.max(prev.percent, event.percent),
+        steps: prev.steps.includes(event.message)
+          ? prev.steps
+          : [...prev.steps, event.message],
+      }));
+    };
+
+    socket.on("analysis:progress", onProgress);
 
     try {
       // Upload once per file, so retrying after an AI error doesn't save duplicates
       if (uploadedRef.current?.file !== file) {
-        const resume = await uploadResume(file);
+        const resume = await uploadResume(file, jobId);
         uploadedRef.current = { file, id: resume.id };
       }
 
-      const analysis = await analyzeResume(uploadedRef.current.id);
+      const analysis = await analyzeResume(uploadedRef.current.id, jobId);
       toast.success("Analysis complete!");
       navigate(`/results/${analysis.id}`);
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
+      socket.off("analysis:progress", onProgress);
       setIsAnalyzing(false);
     }
   };
@@ -205,7 +225,7 @@ function AnalyzeResume() {
 
           {error && <div className="upload-error">{error}</div>}
 
-          <button
+            <button
             type="button"
             className="analyze-button"
             onClick={handleAnalyze}
@@ -214,7 +234,7 @@ function AnalyzeResume() {
             {isAnalyzing ? (
               <>
                 <span className="analyze-spinner"></span>
-                Preparing Analysis...
+                Analyzing...
               </>
             ) : (
               <>
@@ -223,6 +243,30 @@ function AnalyzeResume() {
               </>
             )}
           </button>
+
+          {isAnalyzing && (
+            <div className="analysis-progress" role="status" aria-live="polite">
+              <div className="analysis-progress-bar">
+                <div style={{ width: `${progress.percent}%` }} />
+              </div>
+
+              <ul className="analysis-progress-steps">
+                {progress.steps.map((step, index) => {
+                  const isCurrent = index === progress.steps.length - 1;
+                  return (
+                    <li key={step} className={isCurrent ? "current" : ""}>
+                      {isCurrent ? (
+                        <span className="progress-dot" />
+                      ) : (
+                        <Check size={15} />
+                      )}
+                      {step}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
 
           <div className="upload-privacy">
             <Lock size={14} />

@@ -2,8 +2,11 @@ const mongoose = require("mongoose");
 const Resume = require("../models/Resume");
 const Analysis = require("../models/Analysis");
 const { analyzeResumeText } = require("../services/ai/analyzer");
+const { createProgress } = require("../utils/progress");
+const { emitToUser } = require("../socket");
 
 const MAX_ANALYSES_PER_HOUR = 10;
+const PROVIDER_NAMES = { groq: "Groq", gemini: "Gemini" };
 
 const toDto = (analysis) => ({
   id: analysis._id,
@@ -47,7 +50,22 @@ async function analyzeResume(req, res) {
     });
   }
 
-  const { analysis, provider, model } = await analyzeResumeText(resume.text);
+  const progress = createProgress(req);
+  progress("analyzing", "Preparing your resume for AI review", 50);
+
+  const { analysis, provider, model } = await analyzeResumeText(
+    resume.text,
+    (info) => {
+      const name = PROVIDER_NAMES[info.provider] || info.provider;
+      if (info.stage === "fallback") {
+        progress("analyzing", `Switching to ${name} (the previous AI was busy)`, 65);
+      } else {
+        progress("analyzing", `Analyzing your resume with ${name}`, 60);
+      }
+    }
+  );
+
+  progress("saving", "Saving your results", 90);
 
   const saved = await Analysis.create({
     user: req.user._id,
@@ -58,7 +76,13 @@ async function analyzeResume(req, res) {
     ...analysis,
   });
 
-  res.status(201).json({ analysis: toDto(saved) });
+  const dto = toDto(saved);
+
+  // Keeps the user's other tabs and devices in sync
+  emitToUser(req.user._id.toString(), "analysis:created", dto);
+  progress("done", "Analysis complete", 100);
+
+  res.status(201).json({ analysis: dto });
 }
 
 // GET /api/analyses
@@ -107,6 +131,8 @@ async function deleteAnalysis(req, res) {
   if (remaining === 0) {
     await Resume.deleteOne({ _id: analysis.resume, user: req.user._id });
   }
+
+  emitToUser(req.user._id.toString(), "analysis:deleted", { id });
 
   res.json({ message: "Analysis deleted" });
 }
