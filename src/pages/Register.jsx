@@ -3,13 +3,15 @@ import { Link, useNavigate } from "react-router-dom";
 import { useToast } from "../hooks/useToast";
 import { useAuth } from "../hooks/useAuth";
 import { getErrorMessage } from "../services/api";
+import GoogleSignInButton from "../components/GoogleSignInButton";
+import { GOOGLE_ENABLED } from "../config";
 import "../styles/register.css";
 
 function Register() {
   const navigate = useNavigate();
   const toast = useToast();
 
-  const { register } = useAuth();
+  const { register, loginWithGoogle } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const [formData, setFormData] = useState({
@@ -69,6 +71,20 @@ function Register() {
     try {
       await register(fullName.trim(), email.trim(), password);
       toast.success("Account created! Welcome to ResumeAI.");
+      navigate("/dashboard");
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+    const handleGoogle = async (credential) => {
+    setError("");
+    setIsLoading(true);
+    try {
+      await loginWithGoogle(credential);
+      toast.success("Welcome to ResumeAI!");
       navigate("/dashboard");
     } catch (err) {
       setError(getErrorMessage(err));
@@ -239,6 +255,26 @@ function Register() {
               {isLoading ? "Creating account..." : "Create Account"}
             </button>
           </form>
+
+            {GOOGLE_ENABLED && (
+            <>
+              <div className="auth-divider">
+                <span>or</span>
+              </div>
+              <GoogleSignInButton onCredential={handleGoogle} />
+              <p className="auth-terms-note">
+                By continuing with Google, you agree to our{" "}
+                <Link to="/terms" target="_blank" rel="noreferrer">
+                  Terms
+                </Link>{" "}
+                and{" "}
+                <Link to="/privacy" target="_blank" rel="noreferrer">
+                  Privacy Policy
+                </Link>
+                .
+              </p>
+            </>
+          )}
 
           <div className="register-login-link">
             Already have an account? <Link to="/login">Sign in</Link>

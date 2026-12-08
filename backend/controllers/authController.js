@@ -1,4 +1,5 @@
 const jwt = require("jsonwebtoken");
+const { OAuth2Client } = require("google-auth-library");
 const User = require("../models/User");
 const RefreshToken = require("../models/RefreshToken");
 const {
@@ -9,6 +10,9 @@ const {
   signRefreshToken,
   hashToken,
 } = require("../utils/generateToken");
+
+// The audience (our Google client id) is passed when each token is verified
+const googleClient = new OAuth2Client();
 
 const publicUser = (user) => ({
   id: user._id,
@@ -85,6 +89,69 @@ async function login(req, res) {
   await startSession(res, user);
 }
 
+// POST /api/auth/google
+async function googleLogin(req, res) {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  if (!clientId) {
+    return res
+      .status(503)
+      .json({ message: "Google sign-in is not configured." });
+  }
+
+  const { credential } = req.body;
+  if (!isString(credential) || credential.length > 4096) {
+    return res.status(400).json({ message: "Google credential is required" });
+  }
+
+  // Checks the signature, expiry, issuer and that the token was made for our app
+  let payload;
+  try {
+    const ticket = await googleClient.verifyIdToken({
+      idToken: credential,
+      audience: clientId,
+    });
+    payload = ticket.getPayload();
+  } catch {
+    return res
+      .status(401)
+      .json({ message: "Google sign-in failed. Please try again." });
+  }
+
+  if (!payload?.sub || !payload.email || !payload.email_verified) {
+    return res
+      .status(401)
+      .json({ message: "Your Google email address is not verified." });
+  }
+
+  const email = payload.email.toLowerCase().trim();
+
+  const existingGoogleUser = await User.findOne({ googleId: payload.sub });
+  if (existingGoogleUser) {
+    return startSession(res, existingGoogleUser);
+  }
+
+  // Same email but registered with a password: we do not link automatically.
+  // Our own sign-up does not verify email ownership, so linking could let
+  // someone who registered with another person's email take over that account.
+  const sameEmail = await User.findOne({ email });
+  if (sameEmail) {
+    return res.status(409).json({
+      message:
+        "An account with this email already exists. Please log in with your email and password.",
+    });
+  }
+
+  const displayName = (payload.name || email.split("@")[0]).trim().slice(0, 60);
+
+  const user = await User.create({
+    name: displayName.length >= 2 ? displayName : "User",
+    email,
+    googleId: payload.sub,
+  });
+
+  await startSession(res, user, 201);
+}
+
 // POST /api/auth/refresh
 async function refresh(req, res) {
   const token = req.cookies[REFRESH_COOKIE];
@@ -145,4 +212,4 @@ function me(req, res) {
   res.json({ user: publicUser(req.user) });
 }
 
-module.exports = { register, login, refresh, logout, me };
+module.exports = { register, login, googleLogin, refresh, logout, me };

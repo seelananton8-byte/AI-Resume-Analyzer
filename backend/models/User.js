@@ -18,11 +18,23 @@ const userSchema = new mongoose.Schema(
       trim: true,
       match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Please enter a valid email"],
     },
+    // Not required for accounts created with Google sign-in
     password: {
       type: String,
-      required: [true, "Password is required"],
+      required: [
+        function () {
+          return !this.googleId;
+        },
+        "Password is required",
+      ],
       minlength: [8, "Password must be at least 8 characters"],
       select: false,
+    },
+    // Google account id ("sub"). Only set for Google sign-in accounts.
+    googleId: {
+      type: String,
+      unique: true,
+      sparse: true,
     },
   },
   { timestamps: true }
@@ -35,6 +47,8 @@ userSchema.pre("save", async function () {
 });
 
 userSchema.methods.comparePassword = function (candidatePassword) {
+  // Google-only accounts have no password
+  if (!this.password) return false;
   return bcrypt.compare(candidatePassword, this.password);
 };
 

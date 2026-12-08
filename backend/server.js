@@ -63,7 +63,10 @@ const authLimiter = rateLimit({
 });
 
 app.use("/api", apiLimiter);
-app.use(["/api/auth/login", "/api/auth/register"], authLimiter);
+app.use(
+  ["/api/auth/login", "/api/auth/register", "/api/auth/google"],
+  authLimiter
+);
 
 app.use("/api/auth", authRoutes);
 app.use("/api/resumes", resumeRoutes);

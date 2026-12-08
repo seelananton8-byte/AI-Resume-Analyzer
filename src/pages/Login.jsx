@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import { getErrorMessage } from "../services/api";
+import GoogleSignInButton from "../components/GoogleSignInButton";
+import { GOOGLE_ENABLED } from "../config";
 import "../styles/login.css";
 
 function Login() {
@@ -20,7 +22,7 @@ function Login() {
 
   const navigate = useNavigate();
   const location = useLocation();
-  const { login } = useAuth();
+  const { login, loginWithGoogle } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
 
     const handleSubmit = async (e) => {
@@ -40,6 +42,21 @@ function Login() {
     setIsLoading(true);
     try {
       await login(email.trim(), password);
+      navigate(location.state?.from?.pathname || "/dashboard", {
+        replace: true,
+      });
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleGoogle = async (credential) => {
+    setError("");
+    setIsLoading(true);
+    try {
+      await loginWithGoogle(credential);
       navigate(location.state?.from?.pathname || "/dashboard", {
         replace: true,
       });
@@ -213,6 +230,15 @@ function Login() {
               </button>
 
             </form>
+
+              {GOOGLE_ENABLED && (
+              <>
+                <div className="auth-divider">
+                  <span>or</span>
+                </div>
+                <GoogleSignInButton onCredential={handleGoogle} />
+              </>
+            )}
 
             <div className="login-register-text">
               Don't have an account?{" "}
