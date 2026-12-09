@@ -36,6 +36,17 @@ const userSchema = new mongoose.Schema(
       unique: true,
       sparse: true,
     },
+    // Password reset: only the SHA-256 hash of the emailed token is stored
+    resetTokenHash: {
+      type: String,
+      select: false,
+      index: true,
+      sparse: true,
+    },
+    resetTokenExpires: {
+      type: Date,
+      select: false,
+    },
   },
   { timestamps: true }
 );

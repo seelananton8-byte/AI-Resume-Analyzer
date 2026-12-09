@@ -62,11 +62,31 @@ const authLimiter = rateLimit({
   message: { message: "Too many attempts. Please try again in 15 minutes." },
 });
 
+const resetEmailLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  keyGenerator: (req) => String(req.body.email).toLowerCase().trim(),
+  skip: (req) => typeof req.body?.email !== "string",
+  message: {
+    message:
+      "Too many reset requests for this email. Please try again in an hour.",
+  },
+});
+
 app.use("/api", apiLimiter);
 app.use(
-  ["/api/auth/login", "/api/auth/register", "/api/auth/google"],
+  [
+    "/api/auth/login",
+    "/api/auth/register",
+    "/api/auth/google",
+    "/api/auth/forgot-password",
+    "/api/auth/reset-password",
+  ],
   authLimiter
 );
+app.use("/api/auth/forgot-password", resetEmailLimiter);
 
 app.use("/api/auth", authRoutes);
 app.use("/api/resumes", resumeRoutes);
