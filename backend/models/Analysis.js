@@ -40,4 +40,7 @@ const analysisSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// History list and the per-hour analysis limit both filter by user and sort by date
+analysisSchema.index({ user: 1, createdAt: -1 });
+
 module.exports = mongoose.model("Analysis", analysisSchema);

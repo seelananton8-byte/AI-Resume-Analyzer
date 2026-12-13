@@ -22,6 +22,17 @@ async function protect(req, res, next) {
     return res.status(401).json({ message: "User no longer exists" });
   }
 
+  // A password change or reset signs out every other device straight away,
+  // instead of waiting for their access tokens to expire
+  const changedAt = user.passwordChangedAt
+    ? Math.floor(user.passwordChangedAt.getTime() / 1000)
+    : 0;
+  if (payload.iat < changedAt) {
+    return res
+      .status(401)
+      .json({ message: "Your password was changed. Please log in again." });
+  }
+
   req.user = user;
   next();
 }

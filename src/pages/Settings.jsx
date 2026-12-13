@@ -1,135 +1,128 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../hooks/useToast";
+import { changePassword, deleteAccount } from "../services/accountService";
+import { getErrorMessage } from "../services/api";
+import GoogleSignInButton from "../components/GoogleSignInButton";
+import { validatePassword } from "../utils/passwordPolicy";
 import "../styles/settings.css";
 
+const EMPTY_PASSWORDS = { current: "", next: "", confirm: "" };
+
 function Settings() {
+  const navigate = useNavigate();
   const toast = useToast();
-  const [notifications, setNotifications] = useState({
-    email: true,
-    analysis: true,
-    tips: false,
-  });
+  const { user, updateUser, endSession } = useAuth();
 
+  // Appearance
   const [theme, setTheme] = useState(() => {
-  return localStorage.getItem("theme") || "light";
-});
+    return localStorage.getItem("theme") || "light";
+  });
+
   useEffect(() => {
-  document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("theme", theme);
+  }, [theme]);
 
-  localStorage.setItem("theme", theme);
-}, [theme]);
-
-  const [privacy, setPrivacy] = useState({
-    profileVisibility: true,
-    saveHistory: true,
-  });
-
-  const [passwords, setPasswords] = useState({
-    current: "",
-    new: "",
-    confirm: "",
-  });
-
-  const handleNotification = (key) => {
-    setNotifications((prev) => ({
-      ...prev,
-      [key]: !prev[key],
-    }));
-  };
-
-  const handlePrivacy = (key) => {
-    setPrivacy((prev) => ({
-      ...prev,
-      [key]: !prev[key],
-    }));
-  };
+  // Change password
+  const [passwords, setPasswords] = useState(EMPTY_PASSWORDS);
+  const [passwordError, setPasswordError] = useState("");
+  const [isUpdating, setIsUpdating] = useState(false);
 
   const handlePasswordChange = (e) => {
-    setPasswords({
-      ...passwords,
-      [e.target.name]: e.target.value,
-    });
+    setPasswords({ ...passwords, [e.target.name]: e.target.value });
   };
 
-    const handleSave = () => {
-    if (passwords.new || passwords.confirm) {
-      if (!passwords.current) {
-        return toast.error("Please enter your current password.");
-      }
-      if (passwords.new.length < 8) {
-        return toast.error("New password must be at least 8 characters.");
-      }
-      if (passwords.new !== passwords.confirm) {
-        return toast.error("New passwords do not match.");
-      }
+  const handlePasswordSubmit = async (e) => {
+    e.preventDefault();
+
+    if (!passwords.current) {
+      setPasswordError("Please enter your current password.");
+      return;
     }
 
-    setPasswords({ current: "", new: "", confirm: "" });
-    toast.success("Settings saved successfully!");
+    const rule = validatePassword(passwords.next);
+    if (rule) {
+      setPasswordError(rule);
+      return;
+    }
+
+    if (passwords.next !== passwords.confirm) {
+      setPasswordError("The new passwords do not match.");
+      return;
+    }
+
+    if (passwords.next === passwords.current) {
+      setPasswordError("The new password must be different from the current one.");
+      return;
+    }
+
+    setPasswordError("");
+    setIsUpdating(true);
+
+    try {
+      const updated = await changePassword(passwords.current, passwords.next);
+      updateUser(updated);
+      setPasswords(EMPTY_PASSWORDS);
+      toast.success("Password updated. Your other devices were signed out.");
+    } catch (err) {
+      setPasswordError(getErrorMessage(err));
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  // Delete account
+  const [showDelete, setShowDelete] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [confirmText, setConfirmText] = useState("");
+  const [deleteError, setDeleteError] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const closeDelete = () => {
+    setShowDelete(false);
+    setDeletePassword("");
+    setConfirmText("");
+    setDeleteError("");
+  };
+
+  const runDelete = async (proof) => {
+    setDeleteError("");
+    setIsDeleting(true);
+
+    try {
+      await deleteAccount(proof);
+      toast.success("Your account and all of its data were deleted.");
+      navigate("/", { replace: true });
+      endSession();
+    } catch (err) {
+      setDeleteError(getErrorMessage(err));
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleDeleteSubmit = (e) => {
+    e.preventDefault();
+    runDelete({ password: deletePassword });
+  };
+
+  // Accounts without a password confirm with a fresh Google sign-in
+  const handleGoogleDelete = (credential) => {
+    if (confirmText !== "DELETE") {
+      setDeleteError("Type DELETE in the box first, then confirm with Google.");
+      return;
+    }
+    runDelete({ credential });
   };
 
   return (
     <div className="settings-page">
       <div className="settings-header">
         <h1>Settings</h1>
-        <p>Manage your account preferences and privacy.</p>
+        <p>Manage your appearance, password and account.</p>
       </div>
-
-      {/* Notifications */}
-      <section className="settings-card">
-        <div className="settings-card-header">
-          <h2>Notifications</h2>
-          <p>Choose which notifications you want to receive.</p>
-        </div>
-
-        <div className="setting-row">
-          <div>
-            <h3>Email Notifications</h3>
-            <p>Receive updates through your email.</p>
-          </div>
-
-          <label className="toggle-switch">
-            <input
-              type="checkbox"
-              checked={notifications.email}
-              onChange={() => handleNotification("email")}
-            />
-            <span className="toggle-slider"></span>
-          </label>
-        </div>
-
-        <div className="setting-row">
-          <div>
-            <h3>Analysis Updates</h3>
-            <p>Get notified about resume analysis results.</p>
-          </div>
-
-          <label className="toggle-switch">
-            <input
-              type="checkbox"
-              checked={notifications.analysis}
-              onChange={() => handleNotification("analysis")}
-            />
-            <span className="toggle-slider"></span>
-          </label>
-        </div>
-
-        <div className="setting-row">
-          <div>
-            <h3>Career Tips</h3>
-            <p>Receive career advice and resume improvement tips.</p>
-          </div>
-
-          <label className="toggle-switch">
-            <input
-              type="checkbox"
-              checked={notifications.tips}
-              onChange={() => handleNotification("tips")}
-            />
-            <span className="toggle-slider"></span>
-          </label>
-        </div>
-      </section>
 
       {/* Appearance */}
       <section className="settings-card">
@@ -148,50 +141,11 @@ function Settings() {
             value={theme}
             onChange={(e) => setTheme(e.target.value)}
             className="settings-select"
+            aria-label="Theme"
           >
-            <option value="light">☀️ Light Mode</option>
-            <option value="dark">🌙 Dark Mode</option>
+            <option value="light">Light Mode</option>
+            <option value="dark">Dark Mode</option>
           </select>
-        </div>
-      </section>
-
-      {/* Privacy */}
-      <section className="settings-card">
-        <div className="settings-card-header">
-          <h2>Privacy</h2>
-          <p>Manage your data and privacy preferences.</p>
-        </div>
-
-        <div className="setting-row">
-          <div>
-            <h3>Profile Visibility</h3>
-            <p>Allow your profile information to be visible.</p>
-          </div>
-
-          <label className="toggle-switch">
-            <input
-              type="checkbox"
-              checked={privacy.profileVisibility}
-              onChange={() => handlePrivacy("profileVisibility")}
-            />
-            <span className="toggle-slider"></span>
-          </label>
-        </div>
-
-        <div className="setting-row">
-          <div>
-            <h3>Save Analysis History</h3>
-            <p>Keep your previous resume analysis records.</p>
-          </div>
-
-          <label className="toggle-switch">
-            <input
-              type="checkbox"
-              checked={privacy.saveHistory}
-              onChange={() => handlePrivacy("saveHistory")}
-            />
-            <span className="toggle-slider"></span>
-          </label>
         </div>
       </section>
 
@@ -202,47 +156,165 @@ function Settings() {
           <p>Update your account password.</p>
         </div>
 
-        <div className="password-form">
-          <div className="password-field">
-            <label>Current Password</label>
-            <input
-              type="password"
-              name="current"
-              placeholder="Enter current password"
-              value={passwords.current}
-              onChange={handlePasswordChange}
-            />
-          </div>
+        {user.hasPassword ? (
+          <form onSubmit={handlePasswordSubmit} noValidate>
+            <div className="password-form">
+              <div className="password-field">
+                <label htmlFor="current-password">Current Password</label>
+                <input
+                  id="current-password"
+                  type="password"
+                  name="current"
+                  autoComplete="current-password"
+                  placeholder="Enter current password"
+                  value={passwords.current}
+                  onChange={handlePasswordChange}
+                />
+              </div>
 
-          <div className="password-field">
-            <label>New Password</label>
-            <input
-              type="password"
-              name="new"
-              placeholder="Enter new password"
-              value={passwords.new}
-              onChange={handlePasswordChange}
-            />
-          </div>
+              <div className="password-field">
+                <label htmlFor="new-password">New Password</label>
+                <input
+                  id="new-password"
+                  type="password"
+                  name="next"
+                  autoComplete="new-password"
+                  placeholder="Enter new password"
+                  value={passwords.next}
+                  onChange={handlePasswordChange}
+                />
+              </div>
 
-          <div className="password-field">
-            <label>Confirm New Password</label>
-            <input
-              type="password"
-              name="confirm"
-              placeholder="Confirm new password"
-              value={passwords.confirm}
-              onChange={handlePasswordChange}
-            />
-          </div>
-        </div>
+              <div className="password-field">
+                <label htmlFor="confirm-password">Confirm New Password</label>
+                <input
+                  id="confirm-password"
+                  type="password"
+                  name="confirm"
+                  autoComplete="new-password"
+                  placeholder="Confirm new password"
+                  value={passwords.confirm}
+                  onChange={handlePasswordChange}
+                />
+              </div>
+            </div>
+
+            <p className="settings-hint">
+              Use 8 to 72 characters with an uppercase letter and a number.
+              Changing your password signs you out of all other devices.
+            </p>
+
+            {passwordError && (
+              <div className="settings-error">{passwordError}</div>
+            )}
+
+            <div className="settings-footer">
+              <button
+                type="submit"
+                className="save-settings-btn"
+                disabled={isUpdating}
+              >
+                {isUpdating ? "Updating..." : "Update Password"}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <p className="settings-hint">
+            You sign in with Google, so there is no password to change. If you
+            also want to sign in with a password, create one with{" "}
+            <Link to="/forgot-password">Forgot password</Link>.
+          </p>
+        )}
       </section>
 
-      <div className="settings-footer">
-        <button className="save-settings-btn" onClick={handleSave}>
-          Save Changes
-        </button>
-      </div>
+      {/* Danger zone */}
+      <section className="settings-card danger-card">
+        <div className="settings-card-header">
+          <h2>Delete Account</h2>
+          <p>Permanently remove your account and everything stored with it.</p>
+        </div>
+
+        {!showDelete ? (
+          <button
+            type="button"
+            className="danger-outline-button"
+            onClick={() => setShowDelete(true)}
+          >
+            Delete my account
+          </button>
+        ) : (
+          <form onSubmit={handleDeleteSubmit} noValidate>
+            <p className="settings-hint">
+              This deletes your profile, uploaded resumes, every analysis and
+              all of your sessions. It cannot be undone.
+            </p>
+
+            <div className="password-form">
+              {user.hasPassword && (
+                <div className="password-field">
+                  <label htmlFor="delete-password">Your Password</label>
+                  <input
+                    id="delete-password"
+                    type="password"
+                    autoComplete="current-password"
+                    placeholder="Enter your password"
+                    value={deletePassword}
+                    onChange={(e) => setDeletePassword(e.target.value)}
+                  />
+                </div>
+              )}
+
+              <div className="password-field">
+                <label htmlFor="delete-confirm">
+                  Type <strong>DELETE</strong> to confirm
+                </label>
+                <input
+                  id="delete-confirm"
+                  type="text"
+                  autoComplete="off"
+                  placeholder="DELETE"
+                  value={confirmText}
+                  onChange={(e) => setConfirmText(e.target.value)}
+                />
+              </div>
+            </div>
+
+            {!user.hasPassword && (
+              <div className="settings-google-confirm">
+                <p className="settings-hint">
+                  Confirm with your Google account to finish:
+                </p>
+                <GoogleSignInButton onCredential={handleGoogleDelete} />
+              </div>
+            )}
+
+            {deleteError && <div className="settings-error">{deleteError}</div>}
+
+            <div className="settings-footer danger-actions">
+              <button
+                type="button"
+                className="danger-cancel-button"
+                onClick={closeDelete}
+                disabled={isDeleting}
+              >
+                Cancel
+              </button>
+
+              {user.hasPassword && (
+                <button
+                  type="submit"
+                  className="danger-button"
+                  disabled={
+                    isDeleting || confirmText !== "DELETE" || !deletePassword
+                  }
+                >
+                  {isDeleting ? "Deleting..." : "Delete Permanently"}
+                </button>
+              )}
+            </div>
+          </form>
+        )}
+      </section>
     </div>
   );
 }

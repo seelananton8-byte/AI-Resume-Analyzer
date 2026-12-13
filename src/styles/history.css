@@ -213,18 +213,6 @@
   font-size: 12px;
 }
 
-/* STATUS */
-
-.history-status {
-  color: #16a085;
-  background: #e8f9f1;
-  padding: 7px 10px;
-  border-radius: 20px;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
 /* ACTION */
 
 .history-view-button {
@@ -282,11 +270,6 @@
 
 [data-theme="dark"] .history-file-icon {
   background: #383151;
-}
-
-[data-theme="dark"] .history-status {
-  background: #173d35;
-  color: #5ed6b1;
 }
 
 [data-theme="dark"] .history-view-button {

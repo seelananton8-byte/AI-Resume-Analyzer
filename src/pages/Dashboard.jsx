@@ -119,7 +119,7 @@ function Dashboard() {
       {/* Statistics */}
       <section className="stats-grid">
         <div className="stat-card">
-          <div className="stat-icon purple-bg">
+          <div className="dash-stat-icon purple-bg">
             <FileText size={21} />
           </div>
 
@@ -132,7 +132,7 @@ function Dashboard() {
         </div>
 
         <div className="stat-card">
-          <div className="stat-icon blue-bg">
+          <div className="dash-stat-icon blue-bg">
             <Target size={21} />
           </div>
 
@@ -148,7 +148,7 @@ function Dashboard() {
         </div>
 
         <div className="stat-card">
-          <div className="stat-icon green-bg">
+          <div className="dash-stat-icon green-bg">
             <Sparkles size={21} />
           </div>
 
@@ -166,8 +166,8 @@ function Dashboard() {
 
       {/* Score + Quick action */}
       <section className="dashboard-content-grid">
-        <div className="dashboard-panel score-panel">
-          <div className="panel-heading">
+        <div className="dashboard-panel">
+          <div className="dash-panel-heading">
             <div>
               <h3>Resume Performance</h3>
               <p>Your latest resume analysis</p>
@@ -210,7 +210,7 @@ function Dashboard() {
                 </div>
 
                 <div className="score-description">
-                  <span className="score-status">
+                  <span className="dash-score-status">
                     {scoreLabel(latest.overallScore)}
                   </span>
                   <h3>{latest.fileName}</h3>
@@ -254,7 +254,7 @@ function Dashboard() {
             Upload Resume
           </Link>
 
-          <div className="upload-supported">
+          <div className="dash-upload-supported">
             Supported formats: PDF, DOCX
           </div>
         </div>
@@ -262,7 +262,7 @@ function Dashboard() {
 
       {/* Recent analysis */}
       <section className="dashboard-panel recent-panel">
-        <div className="panel-heading">
+        <div className="dash-panel-heading">
           <div>
             <h3>Recent Analysis</h3>
             <p>Track your previous resume reports</p>

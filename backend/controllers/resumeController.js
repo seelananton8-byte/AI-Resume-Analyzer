@@ -1,7 +1,5 @@
 const path = require("path");
-const mongoose = require("mongoose");
 const Resume = require("../models/Resume");
-const Analysis = require("../models/Analysis");
 const { detectFileType, extractText } = require("../utils/extractText");
 const { createProgress } = require("../utils/progress");
 
@@ -76,51 +74,4 @@ async function uploadResume(req, res) {
   res.status(201).json({ resume: toDto(resume) });
 }
 
-// GET /api/resumes
-async function listResumes(req, res) {
-  const resumes = await Resume.find({ user: req.user._id }).sort({
-    createdAt: -1,
-  });
-  res.json({ resumes: resumes.map(toDto) });
-}
-
-// GET /api/resumes/:id
-async function getResume(req, res) {
-  const { id } = req.params;
-
-  if (!mongoose.isValidObjectId(id)) {
-    return res.status(404).json({ message: "Resume not found" });
-  }
-
-  // Filtering by user means nobody can open someone else's resume
-  const resume = await Resume.findOne({ _id: id, user: req.user._id });
-  if (!resume) {
-    return res.status(404).json({ message: "Resume not found" });
-  }
-
-  res.json({ resume: toDto(resume) });
-}
-
-// DELETE /api/resumes/:id
-async function deleteResume(req, res) {
-  const { id } = req.params;
-
-  if (!mongoose.isValidObjectId(id)) {
-    return res.status(404).json({ message: "Resume not found" });
-  }
-
-  const resume = await Resume.findOneAndDelete({
-    _id: id,
-    user: req.user._id,
-  });
-  if (!resume) {
-    return res.status(404).json({ message: "Resume not found" });
-  }
-
-  // Remove the analyses that belong to this resume too
-  await Analysis.deleteMany({ resume: resume._id, user: req.user._id });
-
-  res.json({ message: "Resume deleted" });
-}
-
-module.exports = { uploadResume, listResumes, getResume, deleteResume };
+module.exports = { uploadResume };

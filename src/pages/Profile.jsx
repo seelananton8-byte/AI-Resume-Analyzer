@@ -1,228 +1,220 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Pencil } from "lucide-react";
+import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../hooks/useToast";
+import { listAnalyses } from "../services/analysisService";
+import { updateProfile } from "../services/accountService";
+import { getErrorMessage } from "../services/api";
+import { formatDate } from "../utils/format";
 import "../styles/profile.css";
 
 function Profile() {
+  const { user, updateUser } = useAuth();
   const toast = useToast();
+
   const [isEditing, setIsEditing] = useState(false);
+  const [name, setName] = useState(user.name);
+  const [error, setError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [stats, setStats] = useState({ status: "loading", total: 0, average: 0 });
 
-  const [profile, setProfile] = useState({
-    fullName: "Anton Sureshkumar",
-    email: "anto@example.com",
-    phone: "",
-    location: "Tamil Nadu, India",
-    jobTitle: "Full Stack Developer",
-    experience: "0-1 Years",
-    education: "B.Sc Chemistry",
-    skills: "React, JavaScript, HTML, CSS, Node.js, Express, MongoDB",
-    bio: "Aspiring software developer passionate about building modern web applications and learning new technologies.",
-  });
+  useEffect(() => {
+    let active = true;
 
-  const handleChange = (e) => {
-    setProfile({
-      ...profile,
-      [e.target.name]: e.target.value,
-    });
-  };
+    listAnalyses()
+      .then((analyses) => {
+        if (!active) return;
 
-    const handleSave = () => {
-    setIsEditing(false);
-    toast.success("Profile updated successfully!");
+        const total = analyses.length;
+        const average = total
+          ? Math.round(analyses.reduce((sum, a) => sum + a.overallScore, 0) / total)
+          : 0;
+
+        setStats({ status: "ready", total, average });
+      })
+      .catch(() => {
+        if (active) setStats({ status: "error", total: 0, average: 0 });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSave = async () => {
+    const clean = name.trim().replace(/\s+/g, " ");
+
+    if (clean.length < 2 || clean.length > 60) {
+      setError("Name must be 2 to 60 characters.");
+      return;
+    }
+
+    if (clean === user.name) {
+      setName(clean);
+      setError("");
+      setIsEditing(false);
+      return;
+    }
+
+    setError("");
+    setIsSaving(true);
+
+    try {
+      const updated = await updateProfile(clean);
+      updateUser(updated);
+      setName(updated.name);
+      setIsEditing(false);
+      toast.success("Profile updated.");
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleCancel = () => {
+    setName(user.name);
+    setError("");
     setIsEditing(false);
   };
+
+  const initial = user.name.trim().charAt(0).toUpperCase() || "?";
+
+  let scoreText = "–";
+  let scoreNote = "No analyses yet";
+  if (stats.status === "loading") scoreNote = "Loading...";
+  if (stats.status === "error") scoreNote = "Could not load your analyses";
+  if (stats.status === "ready" && stats.total > 0) {
+    scoreText = `${stats.average}/100`;
+    scoreNote = `Across ${stats.total} ${stats.total === 1 ? "analysis" : "analyses"}`;
+  }
 
   return (
     <div className="profile-page">
       {/* Header */}
       <div className="profile-header">
         <div>
-          <span className="profile-breadcrumb">
-            Dashboard / My Profile
-          </span>
+          <span className="profile-breadcrumb">Dashboard / My Profile</span>
 
           <h1>My Profile</h1>
 
-          <p>Manage your personal information and career details.</p>
+          <p>Your account details and activity.</p>
         </div>
 
         {!isEditing && (
           <button
+            type="button"
             className="profile-edit-button"
             onClick={() => setIsEditing(true)}
           >
-            ✎ Edit Profile
+            <Pencil size={14} /> Edit Name
           </button>
         )}
       </div>
 
       {/* Profile Summary */}
       <div className="profile-summary-card">
-        <div className="profile-avatar">A</div>
+        <div className="profile-avatar">{initial}</div>
 
         <div className="profile-summary-info">
-          <h2>{profile.fullName}</h2>
-          <p>{profile.jobTitle}</p>
+          <h2>{user.name}</h2>
+          <p>{user.email}</p>
           <span className="profile-location">
-            📍 {profile.location}
+            Member since {formatDate(user.createdAt)}
           </span>
         </div>
 
         <div className="profile-completion">
-          <span>Profile Completion</span>
-          <strong>85%</strong>
+          <span>Average Score</span>
+          <strong>{scoreText}</strong>
 
           <div className="completion-progress">
-            <div style={{ width: "85%" }}></div>
+            <div
+              style={{ width: `${stats.status === "ready" ? stats.average : 0}%` }}
+            ></div>
           </div>
 
-          <small>Complete your profile to get better insights</small>
+          <small>{scoreNote}</small>
         </div>
       </div>
 
-      {/* Form */}
-      <div className="profile-details-card">
+      {/* Account details */}
+      <form
+        className="profile-details-card"
+        onSubmit={(e) => {
+          e.preventDefault();
+          handleSave();
+        }}
+        noValidate
+      >
         <div className="profile-section-heading">
           <div>
-            <h2>Personal Information</h2>
-            <p>Update your personal and professional details.</p>
+            <h2>Account Details</h2>
+            <p>Your name appears in the dashboard and in your reports.</p>
           </div>
         </div>
 
         <div className="profile-form-grid">
-          {/* Name */}
           <div className="profile-field">
-            <label>Full Name</label>
+            <label htmlFor="profile-name">Full Name</label>
             <input
-              name="fullName"
-              value={profile.fullName}
-              onChange={handleChange}
-              disabled={!isEditing}
+              id="profile-name"
+              name="name"
+              autoComplete="name"
+              maxLength={60}
+              value={isEditing ? name : user.name}
+              onChange={(e) => setName(e.target.value)}
+              disabled={!isEditing || isSaving}
             />
           </div>
 
-          {/* Email */}
           <div className="profile-field">
-            <label>Email Address</label>
+            <label htmlFor="profile-email">Email Address</label>
             <input
+              id="profile-email"
               name="email"
               type="email"
-              value={profile.email}
-              onChange={handleChange}
-              disabled={!isEditing}
+              value={user.email}
+              disabled
+              readOnly
             />
+            <span className="profile-hint">Your email can't be changed.</span>
           </div>
 
-          {/* Phone */}
-          <div className="profile-field">
-            <label>Phone Number</label>
-            <input
-              name="phone"
-              placeholder="Enter phone number"
-              value={profile.phone}
-              onChange={handleChange}
-              disabled={!isEditing}
-            />
-          </div>
-
-          {/* Location */}
-          <div className="profile-field">
-            <label>Location</label>
-            <input
-              name="location"
-              value={profile.location}
-              onChange={handleChange}
-              disabled={!isEditing}
-            />
-          </div>
-
-          {/* Job */}
-          <div className="profile-field">
-            <label>Target Job Role</label>
-            <input
-              name="jobTitle"
-              value={profile.jobTitle}
-              onChange={handleChange}
-              disabled={!isEditing}
-            />
-          </div>
-
-          {/* Experience */}
-          <div className="profile-field">
-            <label>Experience Level</label>
-            <select
-              name="experience"
-              value={profile.experience}
-              onChange={handleChange}
-              disabled={!isEditing}
-            >
-              <option>Fresher</option>
-              <option>0–1 Years</option>
-              <option>1–3 Years</option>
-              <option>3–5 Years</option>
-              <option>5+ Years</option>
-            </select>
-          </div>
-
-          {/* Education */}
           <div className="profile-field full-width">
-            <label>Education</label>
-            <input
-              name="education"
-              value={profile.education}
-              onChange={handleChange}
-              disabled={!isEditing}
-            />
-          </div>
-
-          {/* Skills */}
-          <div className="profile-field full-width">
-            <label>Skills</label>
-            <textarea
-              name="skills"
-              rows="3"
-              value={profile.skills}
-              onChange={handleChange}
-              disabled={!isEditing}
-              placeholder="Enter your skills"
-            />
-          </div>
-
-          {/* Bio */}
-          <div className="profile-field full-width">
-            <label>About Me</label>
-            <textarea
-              name="bio"
-              rows="4"
-              value={profile.bio}
-              onChange={handleChange}
-              disabled={!isEditing}
-              placeholder="Tell us about yourself"
-            />
+            <span className="profile-label">Sign-in Methods</span>
+            <div className="signin-methods">
+              {user.hasPassword && (
+                <span className="signin-chip">Email &amp; password</span>
+              )}
+              {user.hasGoogle && <span className="signin-chip">Google</span>}
+            </div>
           </div>
         </div>
 
-        {/* Actions */}
+        {error && <div className="profile-error">{error}</div>}
+
         {isEditing && (
           <div className="profile-actions">
             <button
+              type="button"
               className="profile-cancel-button"
               onClick={handleCancel}
+              disabled={isSaving}
             >
               Cancel
             </button>
 
             <button
+              type="submit"
               className="profile-save-button"
-              onClick={handleSave}
+              disabled={isSaving}
             >
-              Save Changes
+              {isSaving ? "Saving..." : "Save Changes"}
             </button>
           </div>
         )}
-      </div>
+      </form>
     </div>
   );
 }

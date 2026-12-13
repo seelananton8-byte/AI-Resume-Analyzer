@@ -72,9 +72,27 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
+  // Used after the profile or password changes, so every screen shows the new data
+  const updateUser = useCallback((nextUser) => setUser(nextUser), []);
+
+  // Clears the local session without calling the server (the account was deleted)
+  const endSession = useCallback(() => {
+    setAccessToken(null);
+    setUser(null);
+  }, []);
+
   const value = useMemo(
-    () => ({ user, loading, login, register, loginWithGoogle, logout }),
-    [user, loading, login, register, loginWithGoogle, logout]
+    () => ({
+      user,
+      loading,
+      login,
+      register,
+      loginWithGoogle,
+      logout,
+      updateUser,
+      endSession,
+    }),
+    [user, loading, login, register, loginWithGoogle, logout, updateUser, endSession]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

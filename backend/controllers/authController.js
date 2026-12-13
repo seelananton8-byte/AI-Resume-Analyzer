@@ -1,5 +1,4 @@
 const jwt = require("jsonwebtoken");
-const { OAuth2Client } = require("google-auth-library");
 const User = require("../models/User");
 const RefreshToken = require("../models/RefreshToken");
 const {
@@ -10,15 +9,17 @@ const {
   signRefreshToken,
   hashToken,
 } = require("../utils/generateToken");
-
-// The audience (our Google client id) is passed when each token is verified
-const googleClient = new OAuth2Client();
+const { validatePassword } = require("../utils/passwordPolicy");
+const { verifyGoogleIdToken } = require("../utils/google");
 
 const publicUser = (user) => ({
   id: user._id,
   name: user.name,
   email: user.email,
   createdAt: user.createdAt,
+  // Lets the app show the right options in Settings
+  hasPassword: user.usesPassword(),
+  hasGoogle: Boolean(user.googleId),
 });
 
 const isString = (value) => typeof value === "string";
@@ -50,10 +51,9 @@ async function register(req, res) {
       .json({ message: "Name, email and password are required" });
   }
 
-  if (password.length < 8) {
-    return res
-      .status(400)
-      .json({ message: "Password must be at least 8 characters" });
+  const passwordProblem = validatePassword(password);
+  if (passwordProblem) {
+    return res.status(400).json({ message: passwordProblem });
   }
 
   const existing = await User.findOne({ email: email.toLowerCase().trim() });
@@ -103,14 +103,9 @@ async function googleLogin(req, res) {
     return res.status(400).json({ message: "Google credential is required" });
   }
 
-  // Checks the signature, expiry, issuer and that the token was made for our app
   let payload;
   try {
-    const ticket = await googleClient.verifyIdToken({
-      idToken: credential,
-      audience: clientId,
-    });
-    payload = ticket.getPayload();
+    payload = await verifyGoogleIdToken(credential);
   } catch {
     return res
       .status(401)
@@ -212,4 +207,13 @@ function me(req, res) {
   res.json({ user: publicUser(req.user) });
 }
 
-module.exports = { register, login, googleLogin, refresh, logout, me };
+module.exports = {
+  register,
+  login,
+  googleLogin,
+  refresh,
+  logout,
+  me,
+  startSession,
+  publicUser,
+};

@@ -9,6 +9,8 @@ const connectDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
 const resumeRoutes = require("./routes/resumeRoutes");
 const analysisRoutes = require("./routes/analysisRoutes");
+const userRoutes = require("./routes/userRoutes");
+const { startCleanupJob } = require("./utils/cleanup");
 const http = require("http");
 const { initSocket } = require("./socket");
 
@@ -91,6 +93,7 @@ app.use("/api/auth/forgot-password", resetEmailLimiter);
 app.use("/api/auth", authRoutes);
 app.use("/api/resumes", resumeRoutes);
 app.use("/api/analyses", analysisRoutes);
+app.use("/api/users", userRoutes);
 
 // 404 handler
 app.use((req, res) => {
@@ -138,5 +141,6 @@ initSocket(server, allowedOrigins);
 connectDB().then(() => {
   server.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
+    startCleanupJob();
   });
 });

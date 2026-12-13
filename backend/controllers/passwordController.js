@@ -8,6 +8,7 @@ const {
   hashToken,
 } = require("../utils/generateToken");
 const { isMailConfigured, sendEmail, escapeHtml } = require("../utils/mailer");
+const { validatePassword } = require("../utils/passwordPolicy");
 
 const RESET_TTL_MS = 60 * 60 * 1000; // 1 hour
 
@@ -101,11 +102,9 @@ async function resetPassword(req, res) {
     return res.status(400).json({ message: INVALID_LINK });
   }
 
-  // bcrypt only uses the first 72 characters
-  if (typeof password !== "string" || password.length < 8 || password.length > 72) {
-    return res
-      .status(400)
-      .json({ message: "Password must be between 8 and 72 characters" });
+  const passwordProblem = validatePassword(password);
+  if (passwordProblem) {
+    return res.status(400).json({ message: passwordProblem });
   }
 
   const tokenHash = hashToken(token);
@@ -126,7 +125,11 @@ async function resetPassword(req, res) {
   const user = await User.findOneAndUpdate(
     { resetTokenHash: tokenHash, resetTokenExpires: { $gt: new Date() } },
     {
-      $set: { password: passwordHash },
+      $set: {
+        password: passwordHash,
+        passwordSet: true,
+        passwordChangedAt: new Date(),
+      },
       $unset: { resetTokenHash: "", resetTokenExpires: "" },
     }
   );

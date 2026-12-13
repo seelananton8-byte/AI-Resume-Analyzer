@@ -114,7 +114,7 @@ function Results() {
 
       {/* Score Cards */}
       <div className="results-stats">
-        <div className="result-stat-card overall-card">
+        <div className="result-stat-card">
           <div className="stat-card-top">
             <span>Overall Resume Score</span>
             <span className="stat-icon purple-icon">✦</span>

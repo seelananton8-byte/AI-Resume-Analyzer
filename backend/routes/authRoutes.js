@@ -11,7 +11,9 @@ const {
   forgotPassword,
   resetPassword,
 } = require("../controllers/passwordController");
+const { changePassword } = require("../controllers/accountController");
 const { protect } = require("../middleware/authMiddleware");
+const sensitiveLimiter = require("../middleware/sensitiveLimiter");
 
 const router = express.Router();
 
@@ -23,5 +25,6 @@ router.post("/reset-password", resetPassword);
 router.post("/refresh", refresh);
 router.post("/logout", logout);
 router.get("/me", protect, me);
+router.post("/change-password", protect, sensitiveLimiter, changePassword);
 
 module.exports = router;

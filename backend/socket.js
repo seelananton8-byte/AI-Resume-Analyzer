@@ -19,8 +19,13 @@ function initSocket(httpServer, allowedOrigins) {
         algorithms: ["HS256"],
       });
 
-      const user = await User.findById(payload.id).select("_id");
+      const user = await User.findById(payload.id).select("_id passwordChangedAt");
       if (!user) throw new Error("User not found");
+
+      const changedAt = user.passwordChangedAt
+        ? Math.floor(user.passwordChangedAt.getTime() / 1000)
+        : 0;
+      if (payload.iat < changedAt) throw new Error("Password was changed");
 
       socket.data.userId = user._id.toString();
       next();
