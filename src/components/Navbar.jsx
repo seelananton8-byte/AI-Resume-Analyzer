@@ -1,3 +1,4 @@
+
 import { Link } from "react-router-dom";
 import { FileText } from "lucide-react";
 
@@ -10,8 +11,8 @@ function Navbar() {
       </Link>
 
       <div className="nav-links">
-        <Link to="/">Home</Link>
         <Link to="/login">Login</Link>
+
         <Link to="/register" className="nav-btn">
           Get Started
         </Link>
