@@ -454,3 +454,129 @@
     overflow-wrap: anywhere;
   }
 }
+
+
+/* =====================================
+   HISTORY SKELETON LOADING
+===================================== */
+
+.history-skeleton {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+  border-radius: 7px;
+  background: var(--border);
+  isolation: isolate;
+}
+
+.history-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.48),
+    transparent
+  );
+  animation: history-shimmer 1.5s infinite;
+}
+
+[data-theme="dark"] .history-skeleton::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.08),
+    transparent
+  );
+}
+
+@keyframes history-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Statistics skeleton */
+
+.skeleton-history-label {
+  width: 110px;
+  height: 13px;
+}
+
+.skeleton-history-value {
+  width: 75px;
+  height: 30px;
+  margin-top: 15px;
+}
+
+.skeleton-history-description {
+  width: 145px;
+  height: 12px;
+  margin-top: 12px;
+}
+
+/* Table skeleton */
+
+.skeleton-history-icon {
+  width: 35px;
+  height: 35px;
+  border-radius: 9px;
+}
+
+.skeleton-history-filename {
+  width: 145px;
+  height: 13px;
+}
+
+.skeleton-history-date {
+  width: 85px;
+  height: 13px;
+}
+
+.skeleton-history-score {
+  width: 55px;
+  height: 13px;
+}
+
+.skeleton-history-action {
+  display: inline-block;
+  width: 85px;
+  height: 34px;
+  margin-right: 8px;
+  border-radius: 7px;
+}
+
+/* Mobile skeleton layout */
+
+@media (max-width: 600px) {
+  .history-table tr .history-file {
+    width: 100%;
+  }
+
+  .history-table tr .skeleton-history-filename {
+    width: min(145px, 65%);
+  }
+
+  .history-table tr .history-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .history-table tr .skeleton-history-action {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+  }
+}
+
+/* Reduced motion accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  .history-skeleton::after {
+    animation: none;
+  }
+}

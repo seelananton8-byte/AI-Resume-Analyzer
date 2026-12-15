@@ -1,3 +1,4 @@
+
 import { useEffect, useState, useMemo } from "react";
 import {
   FileText,
@@ -29,6 +30,107 @@ function countThisMonth(analyses) {
   }).length;
 }
 
+function Skeleton({ className = "" }) {
+  return (
+    <span
+      className={`dashboard-skeleton ${className}`}
+      aria-hidden="true"
+    />
+  );
+}
+
+function StatsSkeleton() {
+  return (
+    <section className="stats-grid" aria-label="Loading dashboard statistics">
+      {[1, 2, 3].map((item) => (
+        <div className="stat-card" key={item}>
+          <Skeleton className="skeleton-stat-icon" />
+          <Skeleton className="skeleton-stat-label" />
+          <Skeleton className="skeleton-stat-value" />
+          <Skeleton className="skeleton-stat-footer" />
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function PerformanceSkeleton() {
+  return (
+    <div
+      className="dashboard-performance-skeleton"
+      aria-label="Loading resume performance"
+    >
+      <div className="skeleton-score-section">
+        <Skeleton className="skeleton-score-circle" />
+        <div className="skeleton-score-details">
+          <Skeleton className="skeleton-status" />
+          <Skeleton className="skeleton-file-name" />
+          <Skeleton className="skeleton-summary" />
+          <Skeleton className="skeleton-summary short" />
+        </div>
+      </div>
+
+      <div className="skeleton-breakdown-list">
+        {[1, 2, 3].map((item) => (
+          <div className="skeleton-breakdown-item" key={item}>
+            <div>
+              <Skeleton className="skeleton-breakdown-label" />
+              <Skeleton className="skeleton-breakdown-value" />
+            </div>
+            <Skeleton className="skeleton-breakdown-bar" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function RecentAnalysisSkeleton() {
+  return (
+    <div
+      className="recent-table-wrapper"
+      aria-label="Loading recent analyses"
+    >
+      <table className="recent-table">
+        <thead>
+          <tr>
+            <th>Resume</th>
+            <th>Date</th>
+            <th>Score</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {[1, 2, 3].map((item) => (
+            <tr key={item}>
+              <td>
+                <div className="resume-file">
+                  <Skeleton className="skeleton-table-icon" />
+                  <Skeleton className="skeleton-table-file" />
+                </div>
+              </td>
+              <td>
+                <Skeleton className="skeleton-table-date" />
+              </td>
+              <td>
+                <Skeleton className="skeleton-table-score" />
+              </td>
+              <td>
+                <Skeleton className="skeleton-table-status" />
+              </td>
+              <td>
+                <Skeleton className="skeleton-table-action" />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function Dashboard() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -56,12 +158,15 @@ function Dashboard() {
     };
   }, []);
 
-    // Live updates from this user's other tabs and devices
+  // Live updates from this user's other tabs and devices
   useEffect(() => {
     const onCreated = (analysis) =>
       setAnalyses((prev) =>
-        prev.some((a) => a.id === analysis.id) ? prev : [analysis, ...prev]
+        prev.some((a) => a.id === analysis.id)
+          ? prev
+          : [analysis, ...prev]
       );
+
     const onDeleted = ({ id }) =>
       setAnalyses((prev) => prev.filter((a) => a.id !== id));
 
@@ -74,18 +179,24 @@ function Dashboard() {
     };
   }, []);
 
-  const thisMonth = useMemo(() => countThisMonth(analyses), [analyses]);
+  const thisMonth = useMemo(
+    () => countThisMonth(analyses),
+    [analyses]
+  );
 
-  // The API returns the newest analysis first
   const total = analyses.length;
   const latest = analyses[0] || null;
   const recent = analyses.slice(0, 3);
 
   const average = total
-    ? Math.round(analyses.reduce((sum, a) => sum + a.overallScore, 0) / total)
+    ? Math.round(
+        analyses.reduce((sum, a) => sum + a.overallScore, 0) / total
+      )
     : 0;
-  const best = total ? Math.max(...analyses.map((a) => a.overallScore)) : 0;
 
+  const best = total
+    ? Math.max(...analyses.map((a) => a.overallScore))
+    : 0;
 
   const breakdown = latest
     ? [
@@ -117,52 +228,56 @@ function Dashboard() {
       {error && <p className="dashboard-error">{error}</p>}
 
       {/* Statistics */}
-      <section className="stats-grid">
-        <div className="stat-card">
-          <div className="dash-stat-icon purple-bg">
-            <FileText size={21} />
+      {loading ? (
+        <StatsSkeleton />
+      ) : (
+        <section className="stats-grid">
+          <div className="stat-card">
+            <div className="dash-stat-icon purple-bg">
+              <FileText size={21} />
+            </div>
+
+            <p>Total Resumes Analyzed</p>
+            <h2>{total}</h2>
+
+            <span className="stat-trend">
+              <TrendingUp size={15} />+{thisMonth} this month
+            </span>
           </div>
 
-          <p>Total Resumes Analyzed</p>
-          <h2>{total}</h2>
+          <div className="stat-card">
+            <div className="dash-stat-icon blue-bg">
+              <Target size={21} />
+            </div>
 
-          <span className="stat-trend">
-            <TrendingUp size={15} />+{thisMonth} this month
-          </span>
-        </div>
+            <p>Average Resume Score</p>
+            <h2>
+              {total ? average : "–"}
+              {total > 0 && <span>/100</span>}
+            </h2>
 
-        <div className="stat-card">
-          <div className="dash-stat-icon blue-bg">
-            <Target size={21} />
+            <span className="stat-trend">
+              {total ? "Across all analyses" : "No analyses yet"}
+            </span>
           </div>
 
-          <p>Average Resume Score</p>
-          <h2>
-            {total ? average : "–"}
-            {total > 0 && <span>/100</span>}
-          </h2>
+          <div className="stat-card">
+            <div className="dash-stat-icon green-bg">
+              <Sparkles size={21} />
+            </div>
 
-          <span className="stat-trend">
-            {total ? "Across all analyses" : "No analyses yet"}
-          </span>
-        </div>
+            <p>Best Resume Score</p>
+            <h2>
+              {total ? best : "–"}
+              {total > 0 && <span>/100</span>}
+            </h2>
 
-        <div className="stat-card">
-          <div className="dash-stat-icon green-bg">
-            <Sparkles size={21} />
+            <span className="stat-trend">
+              {total ? scoreLabel(best) : "Analyze a resume to start"}
+            </span>
           </div>
-
-          <p>Best Resume Score</p>
-          <h2>
-            {total ? best : "–"}
-            {total > 0 && <span>/100</span>}
-          </h2>
-
-          <span className="stat-trend">
-            {total ? scoreLabel(best) : "Analyze a resume to start"}
-          </span>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Score + Quick action */}
       <section className="dashboard-content-grid">
@@ -185,7 +300,7 @@ function Dashboard() {
           </div>
 
           {loading ? (
-            <p className="dashboard-empty-note">Loading...</p>
+            <PerformanceSkeleton />
           ) : !latest ? (
             <div>
               <p className="dashboard-empty-note">
@@ -273,61 +388,65 @@ function Dashboard() {
           </Link>
         </div>
 
-        <div className="recent-table-wrapper">
-          <table className="recent-table">
-            <thead>
-              <tr>
-                <th>Resume</th>
-                <th>Date</th>
-                <th>Score</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {recent.length === 0 ? (
+        {loading ? (
+          <RecentAnalysisSkeleton />
+        ) : (
+          <div className="recent-table-wrapper">
+            <table className="recent-table">
+              <thead>
                 <tr>
-                  <td colSpan={5} className="table-empty">
-                    {loading ? "Loading..." : "No analyses yet."}
-                  </td>
+                  <th>Resume</th>
+                  <th>Date</th>
+                  <th>Score</th>
+                  <th>Status</th>
+                  <th>Action</th>
                 </tr>
-              ) : (
-                recent.map((item) => (
-                  <tr key={item.id}>
-                    <td>
-                      <div className="resume-file">
-                        <FileText size={18} />
-                        <span>{item.fileName}</span>
-                      </div>
-                    </td>
+              </thead>
 
-                    <td>{formatDate(item.createdAt)}</td>
-
-                    <td>
-                      <strong className="table-score">
-                        {item.overallScore}/100
-                      </strong>
-                    </td>
-
-                    <td>
-                      <span className="status-badge">Completed</span>
-                    </td>
-
-                    <td>
-                      <button
-                        className="table-action"
-                        onClick={() => navigate(`/results/${item.id}`)}
-                      >
-                        View Report
-                      </button>
+              <tbody>
+                {recent.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="table-empty">
+                      No analyses yet.
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                ) : (
+                  recent.map((item) => (
+                    <tr key={item.id}>
+                      <td>
+                        <div className="resume-file">
+                          <FileText size={18} />
+                          <span>{item.fileName}</span>
+                        </div>
+                      </td>
+
+                      <td>{formatDate(item.createdAt)}</td>
+
+                      <td>
+                        <strong className="table-score">
+                          {item.overallScore}/100
+                        </strong>
+                      </td>
+
+                      <td>
+                        <span className="status-badge">Completed</span>
+                      </td>
+
+                      <td>
+                        <button
+                          className="table-action"
+                          onClick={() => navigate(`/results/${item.id}`)}
+                        >
+                          View Report
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
     </>
   );

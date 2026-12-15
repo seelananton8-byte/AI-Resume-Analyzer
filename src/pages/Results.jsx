@@ -31,6 +31,167 @@ function formatDate(iso) {
   });
 }
 
+
+function Skeleton({ className = "" }) {
+  return (
+    <span
+      className={`results-skeleton ${className}`}
+      aria-hidden="true"
+    />
+  );
+}
+
+function ResultsSkeleton() {
+  return (
+    <div
+      className="results-page results-loading"
+      aria-label="Loading resume analysis results"
+      aria-busy="true"
+    >
+      {/* Header */}
+      <div className="results-header">
+        <div className="results-skeleton-header">
+          <Skeleton className="skeleton-results-breadcrumb" />
+          <Skeleton className="skeleton-results-title" />
+          <Skeleton className="skeleton-results-file" />
+          <Skeleton className="skeleton-results-summary" />
+          <Skeleton className="skeleton-results-summary short" />
+        </div>
+
+        <Skeleton className="skeleton-results-button" />
+      </div>
+
+      {/* Score Cards */}
+      <div className="results-stats">
+        {[1, 2, 3, 4].map((item) => (
+          <div className="result-stat-card" key={item}>
+            <div className="stat-card-top">
+              <Skeleton className="skeleton-results-label" />
+              <Skeleton className="skeleton-results-icon" />
+            </div>
+
+            {item === 1 ? (
+              <div className="score-content">
+                <Skeleton className="skeleton-results-circle" />
+                <div className="results-skeleton-info">
+                  <Skeleton className="skeleton-results-status" />
+                  <Skeleton className="skeleton-results-description" />
+                </div>
+              </div>
+            ) : (
+              <>
+                <Skeleton className="skeleton-results-number" />
+                {item !== 4 && (
+                  <Skeleton className="skeleton-results-progress" />
+                )}
+                <Skeleton className="skeleton-results-description" />
+              </>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Keywords + Score Breakdown */}
+      <div className="results-main-grid">
+        <div className="results-panel">
+          <div className="panel-heading">
+            <div>
+              <Skeleton className="skeleton-results-heading" />
+              <Skeleton className="skeleton-results-subheading" />
+            </div>
+          </div>
+
+          <div className="skeleton-keyword-list">
+            {[1, 2, 3, 4, 5].map((item) => (
+              <Skeleton
+                className="skeleton-results-keyword"
+                key={item}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="results-panel">
+          <div className="panel-heading">
+            <div>
+              <Skeleton className="skeleton-results-heading" />
+              <Skeleton className="skeleton-results-subheading" />
+            </div>
+          </div>
+
+          <div className="breakdown-list">
+            {[1, 2, 3, 4].map((item) => (
+              <div className="breakdown-item" key={item}>
+                <Skeleton className="skeleton-breakdown-label" />
+                <Skeleton className="skeleton-breakdown-bar" />
+                <Skeleton className="skeleton-breakdown-value" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Strengths + Weaknesses */}
+      <div className="results-main-grid">
+        {[1, 2].map((panel) => (
+          <div className="results-panel" key={panel}>
+            <div className="panel-heading">
+              <Skeleton className="skeleton-results-heading" />
+              <Skeleton className="skeleton-results-badge" />
+            </div>
+
+            <div className="insights-list">
+              {[1, 2, 3].map((item) => (
+                <div className="insight-item" key={item}>
+                  <Skeleton className="skeleton-insight-icon" />
+                  <div className="results-skeleton-insight">
+                    <Skeleton className="skeleton-insight-text" />
+                    <Skeleton className="skeleton-insight-text short" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Recommendations */}
+      <div className="results-panel suggestions-panel">
+        <div className="panel-heading">
+          <div>
+            <Skeleton className="skeleton-results-heading" />
+            <Skeleton className="skeleton-results-subheading" />
+          </div>
+          <Skeleton className="skeleton-results-ai-label" />
+        </div>
+
+        <div className="suggestions-list">
+          {[1, 2, 3].map((item) => (
+            <div className="suggestion-item" key={item}>
+              <Skeleton className="skeleton-suggestion-number" />
+              <div className="results-skeleton-suggestion">
+                <Skeleton className="skeleton-suggestion-title" />
+                <Skeleton className="skeleton-suggestion-detail" />
+                <Skeleton className="skeleton-suggestion-detail short" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Bottom CTA */}
+      <div className="results-bottom">
+        <div>
+          <Skeleton className="skeleton-cta-title" />
+          <Skeleton className="skeleton-cta-description" />
+        </div>
+        <Skeleton className="skeleton-cta-button" />
+      </div>
+    </div>
+  );
+}
+
+
 function Results() {
   const { id } = useParams();
   const [analysis, setAnalysis] = useState(null);
@@ -59,12 +220,8 @@ function Results() {
   }, [id]);
 
   if (loading) {
-    return (
-      <div className="results-page">
-        <div className="results-panel results-state">Loading analysis...</div>
-      </div>
-    );
-  }
+  return <ResultsSkeleton />;
+}
 
   if (!analysis) {
     return (
