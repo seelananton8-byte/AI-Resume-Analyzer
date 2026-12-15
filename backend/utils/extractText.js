@@ -54,4 +54,4 @@ async function extractText(buffer, type) {
   return cleanText(raw || "");
 }
 
-module.exports = { detectFileType, extractText };
+module.exports = { detectFileType, extractText, cleanText };

@@ -133,14 +133,18 @@ app.use((err, req, res, _next) => {
   });
 });
 
-const PORT = process.env.PORT || 5000;
+if (require.main === module) {
+  const PORT = process.env.PORT || 5000;
 
-const server = http.createServer(app);
-initSocket(server, allowedOrigins);
+  const server = http.createServer(app);
+  initSocket(server, allowedOrigins);
 
-connectDB().then(() => {
-  server.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
-    startCleanupJob();
+  connectDB().then(() => {
+    server.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
+      startCleanupJob();
+    });
   });
-});
+}
+
+module.exports = app;
