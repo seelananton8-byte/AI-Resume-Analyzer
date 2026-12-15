@@ -1,6 +1,9 @@
+
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
-* {
+*,
+*::before,
+*::after {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
@@ -32,11 +35,21 @@
   color-scheme: dark;
 }
 
+html {
+  width: 100%;
+  max-width: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
+  width: 100%;
+  min-width: 320px;
+  margin: 0;
   font-family: 'Inter', sans-serif;
   background: var(--background);
   color: var(--text);
   transition: background 0.3s ease, color 0.3s ease;
+  overflow-x: clip;
 }
 
 a {
@@ -52,4 +65,20 @@ button {
 .register-submit:disabled {
   opacity: 0.7;
   cursor: not-allowed;
+}
+
+/* Prevent automatic iPhone Safari input zoom */
+@media (max-width: 768px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+
+  img,
+  video,
+  canvas,
+  svg {
+    max-width: 100%;
+  }
 }
