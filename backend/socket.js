@@ -46,4 +46,8 @@ function emitToUser(userId, event, payload) {
   if (io) io.to(`user:${userId}`).emit(event, payload);
 }
 
-module.exports = { initSocket, emitToUser };
+function disconnectUser(userId) {
+  if (io) io.in(`user:${userId}`).disconnectSockets(true);
+}
+
+module.exports = { initSocket, emitToUser, disconnectUser };

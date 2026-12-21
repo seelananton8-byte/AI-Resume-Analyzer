@@ -232,7 +232,7 @@ Model names change over time. If a provider returns "model not found", pick a cu
 - Sign-up does not verify email ownership. For that reason a Google sign-in is refused when the same email already has a password account.
 - Free AI tiers have rate and daily limits. When all providers are busy the app shows a "try again in a minute" message. Review each provider's data-use terms for free tiers before sending sensitive documents.
 - Provider cool-downs and rate limits are kept in server memory, and Socket.IO runs on a single instance. Running several instances would need a shared store (for example Redis).
-- There are no automated tests yet.
+- Automated tests cover the backend only (run `npm test` inside `backend/`). There are no UI tests yet.
 
 ## Future improvements
 
@@ -240,7 +240,7 @@ Model names change over time. If a provider returns "model not found", pick a cu
 - Email verification at sign-up
 - OCR for scanned resumes
 - Match a resume against a pasted job description
-- Automated tests (API and UI)
+- UI tests
 - OpenAI as an additional provider
 
 ## Author

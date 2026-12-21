@@ -1,3 +1,5 @@
+process.env.JWT_ACCESS_SECRET ||= "test-access";
+process.env.JWT_REFRESH_SECRET ||= "test-refresh";
 
 const test = require("node:test");
 const assert = require("node:assert/strict");

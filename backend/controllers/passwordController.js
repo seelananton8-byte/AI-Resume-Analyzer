@@ -1,6 +1,7 @@
 const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
 const User = require("../models/User");
+const { disconnectUser } = require("../socket");
 const RefreshToken = require("../models/RefreshToken");
 const {
   REFRESH_COOKIE,
@@ -139,9 +140,10 @@ async function resetPassword(req, res) {
 
   // Sign the account out of every device
   await RefreshToken.deleteMany({ user: user._id });
+  disconnectUser(user._id.toString());
   res.clearCookie(REFRESH_COOKIE, clearCookieOptions);
 
   res.json({ message: "Password updated. You can log in now." });
 }
 
-module.exports = { forgotPassword, resetPassword };
+module.exports = { forgotPassword, resetPassword };

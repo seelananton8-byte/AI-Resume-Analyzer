@@ -40,8 +40,15 @@ api.interceptors.request.use((config) => {
 // refresh calls would make the server think the token was stolen.
 export function refreshSession() {
   if (!refreshPromise) {
-    refreshPromise = axios
-      .post(`${API_URL}/auth/refresh`, null, { withCredentials: true })
+    const doRefresh = () =>
+      axios.post(`${API_URL}/auth/refresh`, null, { withCredentials: true });
+
+    // Web Lock: only one tab refreshes at a time
+    refreshPromise = (
+      navigator.locks
+        ? navigator.locks.request("auth-refresh", doRefresh)
+        : doRefresh()
+    )
       .then((res) => {
         accessToken = res.data.accessToken;
         return res.data;
@@ -86,4 +93,4 @@ export function getErrorMessage(error) {
   return "Something went wrong. Please try again.";
 }
 
-export default api;
+export default api;

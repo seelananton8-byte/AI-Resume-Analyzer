@@ -4,6 +4,7 @@ function redactContactInfo(text) {
     .replace(/\[([^\]]*)\]\((?:mailto:|https?:\/\/)[^)]*\)/g, "$1")
     .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "[EMAIL]")
     .replace(/https?:\/\/[^\s)\]]+/g, "[LINK]")
+    .replace(/\b(?:www\.)?(?:linkedin|github)\.com\/[^\s)\]]+/gi, "[LINK]")
     .replace(/\+?\d[\d\s().-]{8,}\d/g, (match) =>
       match.replace(/\D/g, "").length >= 10 ? "[PHONE]" : match
     );
@@ -42,4 +43,4 @@ function buildPrompt(resumeText) {
   };
 }
 
-module.exports = { buildPrompt, redactContactInfo };
+module.exports = { buildPrompt, redactContactInfo };

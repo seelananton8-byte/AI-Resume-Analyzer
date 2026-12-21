@@ -1,4 +1,6 @@
 const User = require("../models/User");
+const AnalysisUsage = require("../models/AnalysisUsage");
+const { disconnectUser } = require("../socket");
 const Resume = require("../models/Resume");
 const Analysis = require("../models/Analysis");
 const RefreshToken = require("../models/RefreshToken");
@@ -75,6 +77,7 @@ async function changePassword(req, res) {
 
   // Every device is signed out, then this device gets a fresh session
   await RefreshToken.deleteMany({ user: user._id });
+  disconnectUser(user._id.toString());
   await startSession(res, user);
 }
 
@@ -121,6 +124,7 @@ async function deleteAccount(req, res) {
   await Analysis.deleteMany({ user: user._id });
   await Resume.deleteMany({ user: user._id });
   await RefreshToken.deleteMany({ user: user._id });
+  await AnalysisUsage.deleteOne({ _id: user._id });
   await User.deleteOne({ _id: user._id });
 
   res.clearCookie(REFRESH_COOKIE, clearCookieOptions);

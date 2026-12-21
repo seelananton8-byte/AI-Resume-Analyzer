@@ -1,4 +1,5 @@
 import api, { setAccessToken } from "./api";
+import { socket } from "./socket";
 
 export async function updateProfile(name) {
   const { data } = await api.patch("/users/me", { name });
@@ -13,6 +14,7 @@ export async function changePassword(currentPassword, newPassword) {
     newPassword,
   });
   setAccessToken(data.accessToken);
+  socket.disconnect().connect(); // reconnect with the new token
   return data.user;
 }
 
